@@ -2346,3 +2346,323 @@ function _townNpcAnimTick() {
     }
 }
 setInterval(_townNpcAnimTick, 125);   // 8fps 站立循環
+
+// ===== 🧭 練功地點推薦系統（依角色等級、血經比、打幣效率與實測速率推薦，支援一鍵前往）=====
+let _levelGuideMode = 'balanced';
+
+function _lgEsc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+}
+
+function _lgResolveMob(mobId) {
+    if (typeof DB === 'undefined' || !DB.mobs) return null;
+    let cur = DB.mobs[mobId], seen = Object.create(null), hops = 0;
+    while (cur && cur.transformTo && DB.mobs[cur.transformTo] && !seen[cur.transformTo] && hops++ < 5) {
+        seen[cur.transformTo] = true;
+        cur = DB.mobs[cur.transformTo];
+    }
+    return cur || null;
+}
+
+function _lgMapLocked(m) {
+    if (!m || m.disabled) return true;
+    if (m.classicHide && typeof player !== 'undefined' && player && player.classicMode) return true;
+    if (m.needKey) return true;
+    if (typeof player === 'undefined' || !player) return false;
+    if (m.questReq === 'demonTemple' && !player.demonTempleOpen) return true;
+    if (m.keyHoldReq && !(player.inv || []).some(i => i && i.id === m.keyHoldReq && (i.cnt || 1) >= 1)) return true;
+    if (m.affinityReq && (player.flameAffinity || 0) < m.affinityReq) return true;
+    if (m.prideReq === 'jenis' && !player.prideBeatJenis) return true;
+    if (typeof m.prideReq === 'number' && !prideHasTalisman(m.prideReq)) return true;
+    return false;
+}
+
+function _lgMeasuredMap(mapKey) {
+    let profiles = (typeof player !== 'undefined' && player && player.offlineHunt && Array.isArray(player.offlineHunt.profiles))
+        ? player.offlineHunt.profiles : null;
+    if (!profiles) return null;
+    let p = profiles.find(row => row && row.map === mapKey && Number(row.killsPerMin) > 0);
+    if (!p) return null;
+    return {
+        expPerMin: Math.max(0, Math.round(Number(p.expPerMin) || 0)),
+        goldPerMin: Math.max(0, Math.round(Number(p.goldPerMin) || 0)),
+        killsPerMin: Math.max(0, Math.round(Number(p.killsPerMin) || 0))
+    };
+}
+
+function _lgFitBadge(diff) {
+    if (diff < -6) return { text: '碾壓速刷', cls: 'lg-tag-easy' };
+    if (diff <= -2) return { text: '穩健掛機', cls: 'lg-tag-safe' };
+    if (diff <= 3) return { text: '最適合', cls: 'lg-tag-best' };
+    if (diff <= 8) return { text: '越級衝等', cls: 'lg-tag-hard' };
+    return { text: '高危挑戰', cls: 'lg-tag-danger' };
+}
+
+function getRecommendedLevelMaps(mode) {
+    mode = ['balanced', 'exp', 'gold', 'all'].includes(mode) ? mode : 'balanced';
+    if (typeof MAP_REGIONS === 'undefined' || typeof DB === 'undefined' || !DB.maps || !DB.mobs) return [];
+    let playerLv = Math.max(1, Math.floor((typeof player !== 'undefined' && player && Number(player.lv)) || 1));
+    let sherineOn = typeof sherineWorldActive === 'function' && sherineWorldActive();
+    let sherineMad = sherineOn && typeof sherineMadActive === 'function' && sherineMadActive();
+    let hpMult = sherineOn ? (sherineMad ? 5 : 3) : 1;
+    let rewardMult = sherineOn ? (sherineMad ? 10 : 5) : 1;
+    let pureBossSet = new Set(typeof PURE_BOSS_MAPS !== 'undefined' && Array.isArray(PURE_BOSS_MAPS) ? PURE_BOSS_MAPS : []);
+    let seen = Object.create(null);
+    let entries = [];
+
+    MAP_REGIONS.forEach(reg => {
+        if (!reg || !reg.key) return;
+        let list = regionMapList(reg.key);
+        list.forEach(m => {
+            if (!m || !m.v || seen[m.v]) return;
+            let key = String(m.v);
+            if (key.indexOf('town_') === 0) return;
+            if (pureBossSet.has(key)) return;
+            if (_lgMapLocked(m)) return;
+            let pool = DB.maps[key];
+            if (!Array.isArray(pool) || !pool.length) return;
+
+            let lvs = [], hpSum = 0, expSum = 0, goldSum = 0, mobCount = 0;
+            let hasBoss = false, sampleMobs = [], sampleSeen = Object.create(null);
+            pool.forEach(mobId => {
+                let raw = DB.mobs[mobId];
+                if (raw && raw.boss) hasBoss = true;
+                let mob = _lgResolveMob(mobId);
+                if (!mob) return;
+                if (mob.boss) hasBoss = true;
+                if (mob.boss || mob.siegeEnemy || mob.pledgeEnemy || mob.trollPlayer) return;
+                if (!(Number(mob.exp) > 0)) return;
+                let lv = Math.max(1, Number(mob.lv) || 1);
+                let hp = Math.max(1, (Number(mob.hp) || 1) * hpMult);
+                let exp = Math.max(0, (Number(mob.exp) || 0) * rewardMult);
+                let gMin = Number(mob.goldMin) || 0, gMax = Number(mob.goldMax) || 0;
+                let gold = Math.max(0, ((gMin + gMax) / 2) * rewardMult);
+                lvs.push(lv);
+                hpSum += hp;
+                expSum += exp;
+                goldSum += gold;
+                mobCount++;
+                if (mob.n && !sampleSeen[mob.n] && sampleMobs.length < 3) {
+                    sampleSeen[mob.n] = true;
+                    sampleMobs.push(mob.n);
+                }
+            });
+            if (!mobCount || !lvs.length) return;
+            seen[key] = true;
+
+            lvs.sort((a, b) => a - b);
+            let minLv = lvs[0];
+            let maxLv = lvs[lvs.length - 1];
+            let medianLv = lvs[Math.floor(lvs.length / 2)];
+            let avgHp = Math.max(1, Math.round(hpSum / mobCount));
+            let avgExp = Math.round(expSum / mobCount);
+            let avgGold = Math.round(goldSum / mobCount);
+            let expPerHp = (expSum / mobCount) / Math.max(1, hpSum / mobCount);
+            let goldPerHp = (goldSum / mobCount) / Math.max(1, hpSum / mobCount);
+            let diff = medianLv - playerLv;
+            let fit = _lgFitBadge(diff);
+
+            entries.push({
+                mapKey: key,
+                mapName: m.t || key,
+                regionLabel: reg.label || '',
+                minLv: minLv,
+                maxLv: maxLv,
+                medianLv: medianLv,
+                avgHp: avgHp,
+                avgExp: avgExp,
+                avgGold: avgGold,
+                expPerHp: expPerHp,
+                goldPerHp: goldPerHp,
+                hasBoss: hasBoss,
+                sampleMobs: sampleMobs,
+                measured: _lgMeasuredMap(key),
+                diff: diff,
+                fitTag: fit.text,
+                fitClass: fit.cls
+            });
+        });
+    });
+
+    if (!entries.length) return [];
+    if (mode === 'all') {
+        return entries.slice().sort((a, b) => a.medianLv - b.medianLv || a.avgExp - b.avgExp);
+    }
+    if (mode === 'balanced') {
+        let pool = entries.filter(e => e.diff >= -6 && e.diff <= 6);
+        if (pool.length < 5) {
+            pool = entries.slice().sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff)).slice(0, Math.min(8, entries.length));
+        }
+        let maxRatio = Math.max(1e-6, Math.max.apply(null, pool.map(e => e.expPerHp)));
+        return pool.slice().sort((a, b) => {
+            let score = e => {
+                let closeness = 1 / (1 + Math.abs(e.diff) * 0.45);
+                let normExpRatio = e.expPerHp / maxRatio;
+                let sweetBonus = (e.diff >= -3 && e.diff <= 3) ? 0.25 : 0;
+                return closeness * (0.65 + 0.35 * normExpRatio) + sweetBonus;
+            };
+            return score(b) - score(a) || Math.abs(a.diff) - Math.abs(b.diff);
+        }).slice(0, 8);
+    }
+    if (mode === 'exp') {
+        let pool = entries.filter(e => e.medianLv <= playerLv + 10 && e.medianLv >= Math.max(1, playerLv - 15));
+        if (!pool.length) {
+            pool = entries.slice().sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff)).slice(0, Math.min(10, entries.length));
+        }
+        return pool.slice().sort((a, b) => {
+            let sa = a.expPerHp * Math.sqrt(Math.max(1, a.avgExp));
+            let sb = b.expPerHp * Math.sqrt(Math.max(1, b.avgExp));
+            return sb - sa || b.avgExp - a.avgExp;
+        }).slice(0, 8);
+    }
+    // gold
+    let pool = entries.filter(e => e.medianLv <= playerLv + 8 && e.medianLv >= Math.max(1, playerLv - 20));
+    if (!pool.length) {
+        pool = entries.slice().sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff)).slice(0, Math.min(10, entries.length));
+    }
+    return pool.slice().sort((a, b) => {
+        let sa = a.goldPerHp * Math.sqrt(Math.max(1, a.avgGold));
+        let sb = b.goldPerHp * Math.sqrt(Math.max(1, b.avgGold));
+        return sb - sa || b.avgGold - a.avgGold;
+    }).slice(0, 8);
+}
+
+function closeLevelGuide() {
+    let modal = document.getElementById('level-guide-modal');
+    if (modal) modal.remove();
+    if (typeof document !== 'undefined') document.removeEventListener('keydown', _lgEscHandler);
+}
+
+function _lgEscHandler(e) {
+    if (e && e.key === 'Escape') closeLevelGuide();
+}
+
+function travelToRecommendedMap(mapKey) {
+    if (!mapKey) return false;
+    if (typeof player !== 'undefined' && player && player.dead) {
+        if (typeof logSys === 'function') logSys('<span class="text-red-400">請先復活後再切換練功地圖。</span>');
+        return false;
+    }
+    if (typeof mercRoleSafeAreaOnly === 'function' && mercRoleSafeAreaOnly()) {
+        if (typeof mercenaryRoleNotifySafeAreaOnly === 'function') mercenaryRoleNotifySafeAreaOnly();
+        else if (typeof logSys === 'function') logSys('<span class="text-amber-300">目前擔任傭兵中，只能停留在安全區。</span>');
+        return false;
+    }
+    let entry = mapEntryOf(mapKey);
+    if (entry && mapOptDisabled(entry)) {
+        if (typeof logSys === 'function') logSys('<span class="text-red-400">尚未滿足進入條件，無法前往該地點。</span>');
+        return false;
+    }
+    setMapSelectors(mapKey);
+    changeMap();
+    closeLevelGuide();
+    return true;
+}
+
+function _renderLevelGuideCards(mode) {
+    let items = getRecommendedLevelMaps(mode);
+    let curMap = typeof mapState !== 'undefined' && mapState ? String(mapState.current || '') : '';
+    let mercSafe = typeof mercRoleSafeAreaOnly === 'function' && mercRoleSafeAreaOnly();
+    if (!items.length) {
+        return '<div class="lg-empty">目前沒有可前往的練功地圖。</div>';
+    }
+    return items.map((item, idx) => {
+        let isCur = item.mapKey === curMap;
+        let disabledAttr = (mercSafe || isCur) ? 'disabled' : '';
+        let btnText = isCur ? '所在位置' : (mercSafe ? '傭兵受限' : '前往');
+        let btnTitle = mercSafe ? '擔任傭兵中無法離開安全區' : (isCur ? '目前已在該地圖' : '一鍵切換至此練功地圖');
+        let lvText = item.minLv === item.maxLv
+            ? ('Lv.' + item.minLv)
+            : ('Lv.' + item.minLv + '~' + item.maxLv + '（中位 ' + item.medianLv + '）');
+        let measuredHtml = item.measured
+            ? ('<div class="lg-measured">實測：' + item.measured.killsPerMin.toLocaleString() + ' 殺/分｜經 ' +
+                item.measured.expPerMin.toLocaleString() + '｜金 ' + item.measured.goldPerMin.toLocaleString() + '</div>')
+            : '';
+        let mobsText = item.sampleMobs.length ? item.sampleMobs.map(_lgEsc).join('、') : '—';
+        return '<div class="lg-card' + (isCur ? ' is-current' : '') + '">' +
+            '<div class="lg-card-main">' +
+                '<div class="lg-card-head">' +
+                    '<span class="lg-rank">#' + (idx + 1) + '</span>' +
+                    '<strong class="lg-map-name">' + _lgEsc(item.mapName) + '</strong>' +
+                    '<span class="lg-region">' + _lgEsc(item.regionLabel) + '</span>' +
+                    '<span class="lg-tag ' + item.fitClass + '">' + _lgEsc(item.fitTag) + '</span>' +
+                    (item.hasBoss ? '<span class="lg-boss-tag">含頭目</span>' : '') +
+                    (isCur ? '<span class="lg-cur-tag">目前位置</span>' : '') +
+                '</div>' +
+                '<div class="lg-card-stats">' +
+                    '<span>怪物等級：<b>' + lvText + '</b></span>' +
+                    '<span>均 HP：<b>' + item.avgHp.toLocaleString() + '</b></span>' +
+                    '<span>均經驗：<b class="lg-val-exp">' + item.avgExp.toLocaleString() + '</b></span>' +
+                    '<span>均金幣：<b class="lg-val-gold">' + item.avgGold.toLocaleString() + '</b></span>' +
+                '</div>' +
+                '<div class="lg-card-mobs">主要怪物：' + mobsText + '</div>' +
+                measuredHtml +
+            '</div>' +
+            '<div class="lg-card-act">' +
+                '<button type="button" class="lg-go-btn" onclick="travelToRecommendedMap(\'' + _lgEsc(item.mapKey) + '\')" ' + disabledAttr + ' title="' + _lgEsc(btnTitle) + '">' + btnText + '</button>' +
+            '</div>' +
+        '</div>';
+    }).join('');
+}
+
+function switchLevelGuideTab(mode) {
+    _levelGuideMode = ['balanced', 'exp', 'gold', 'all'].includes(mode) ? mode : 'balanced';
+    let modal = document.getElementById('level-guide-modal');
+    if (!modal) return openLevelGuide(_levelGuideMode);
+    modal.querySelectorAll('.lg-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-mode') === _levelGuideMode);
+    });
+    let list = modal.querySelector('#lg-list-body');
+    if (list) list.innerHTML = _renderLevelGuideCards(_levelGuideMode);
+}
+
+function openLevelGuide(mode) {
+    _levelGuideMode = ['balanced', 'exp', 'gold', 'all'].includes(mode) ? mode : (_levelGuideMode || 'balanced');
+    closeLevelGuide();
+    if (typeof document === 'undefined' || !document.body) return;
+
+    let lv = Math.max(1, Math.floor((typeof player !== 'undefined' && player && Number(player.lv)) || 1));
+    let ac = (typeof player !== 'undefined' && player && player.d && player.d.ac != null) ? player.d.ac : 10;
+    let curKey = typeof mapState !== 'undefined' && mapState ? String(mapState.current || '') : '';
+    let curEntry = curKey ? mapEntryOf(curKey) : null;
+    let curName = (curEntry && curEntry.t) || (typeof DB !== 'undefined' && DB.towns && DB.towns[curKey] && DB.towns[curKey].n) || curKey || '未知';
+    let sherineOn = typeof sherineWorldActive === 'function' && sherineWorldActive();
+    let sherineMad = sherineOn && typeof sherineMadActive === 'function' && sherineMadActive();
+    let sherineBadge = sherineOn
+        ? ('<span class="lg-sherine-tag">' + (sherineMad ? '瘋狂席琳世界' : '席琳世界') + '</span>')
+        : '';
+
+    let overlay = document.createElement('div');
+    overlay.id = 'level-guide-modal';
+    overlay.className = 'level-guide-overlay';
+    overlay.onclick = function (e) { if (e.target === overlay) closeLevelGuide(); };
+    overlay.innerHTML =
+        '<div class="level-guide-dialog" role="dialog" aria-modal="true" aria-label="練功地點推薦">' +
+            '<div class="level-guide-header">' +
+                '<div>' +
+                    '<h2 class="level-guide-title">🧭 練功地點推薦 ' + sherineBadge + '</h2>' +
+                    '<div class="level-guide-sub">Lv.' + lv + ' ｜ AC ' + ac + ' ｜ 目前：' + _lgEsc(curName) + '</div>' +
+                '</div>' +
+                '<button type="button" class="level-guide-close" onclick="closeLevelGuide()" aria-label="關閉">✕ 關閉</button>' +
+            '</div>' +
+            '<div class="level-guide-tabs">' +
+                '<button type="button" class="lg-tab-btn' + (_levelGuideMode === 'balanced' ? ' active' : '') + '" data-mode="balanced" onclick="switchLevelGuideTab(\'balanced\')">綜合推薦</button>' +
+                '<button type="button" class="lg-tab-btn' + (_levelGuideMode === 'exp' ? ' active' : '') + '" data-mode="exp" onclick="switchLevelGuideTab(\'exp\')">衝等優先</button>' +
+                '<button type="button" class="lg-tab-btn' + (_levelGuideMode === 'gold' ? ' active' : '') + '" data-mode="gold" onclick="switchLevelGuideTab(\'gold\')">打幣優先</button>' +
+                '<button type="button" class="lg-tab-btn' + (_levelGuideMode === 'all' ? ' active' : '') + '" data-mode="all" onclick="switchLevelGuideTab(\'all\')">全等級總覽</button>' +
+            '</div>' +
+            '<div id="lg-list-body" class="level-guide-body">' + _renderLevelGuideCards(_levelGuideMode) + '</div>' +
+        '</div>';
+    document.body.appendChild(overlay);
+    document.addEventListener('keydown', _lgEscHandler);
+}
+
+if (typeof window !== 'undefined') {
+    window.getRecommendedLevelMaps = getRecommendedLevelMaps;
+    window.openLevelGuide = openLevelGuide;
+    window.closeLevelGuide = closeLevelGuide;
+    window.switchLevelGuideTab = switchLevelGuideTab;
+    window.travelToRecommendedMap = travelToRecommendedMap;
+}

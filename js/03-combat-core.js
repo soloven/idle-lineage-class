@@ -305,8 +305,12 @@ function _ffFinishCatchup() {
         flushTickRender();
     }
     let _needsSave = _longCatchup || _deferredSave || _acc.failed;
+    let _saveOk = false;
     if (_needsSave) {
-        try { saveGame(); } catch (e) {}
+        try { _saveOk = saveGame() === true; } catch (e) {}
+    }
+    if (_saveOk && typeof window !== 'undefined' && typeof window.offlineCatchupSaveCommitted === 'function') {
+        try { window.offlineCatchupSaveCommitted(); } catch (e) {}
     }
     if (_longCatchup) {
         try {
