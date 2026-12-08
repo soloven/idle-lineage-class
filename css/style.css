@@ -592,10 +592,10 @@
         .tip-host { cursor: help; }
         .stat-row { display: contents; }
         .stat-row.row-hidden { display: none; }
-        .game-tooltip { position: fixed; z-index: 80; max-width: 320px; pointer-events: none; display: none; background: rgba(15,23,42,0.97); border: 1px solid #64748b; border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.5; box-shadow: 0 8px 30px rgba(0,0,0,0.7); }
+        .game-tooltip { position: fixed; z-index: 80; max-width: 320px; pointer-events: none; display: none; background: rgba(15,23,42,0.97); border: 1px solid #64748b; border-radius: 8px; padding: 10px 12px; font-size: 15px; line-height: 1.5; box-shadow: 0 8px 30px rgba(0,0,0,0.7); }
         .bar-bg { background: linear-gradient(180deg,#0e0d10 0%,#242128 50%,#0c0b0d 100%); height: 20px; position: relative; border:1px solid #674a35; border-radius: 3px; overflow: hidden; box-shadow:inset 0 1px 3px #000, 0 0 0 1px rgba(14,11,11,.65); }
         .bar-fill { height: 100%; transition: width 0.2s ease-out; box-shadow:inset 0 1px rgba(255,255,255,.2), inset 0 -1px rgba(0,0,0,.45); }
-        .bar-text { position: absolute; top: 0; left: 0; width: 100%; text-align: center; font-size: 12px; line-height: 20px; font-weight: 700; text-shadow: 1px 1px 2px rgba(0,0,0,0.9); }
+        .bar-text { position: absolute; top: 0; left: 0; width: 100%; text-align: center; font-size: 13px; line-height: 20px; font-weight: 700; text-shadow: 1px 1px 2px rgba(0,0,0,0.9); }
         /* 天堂舊式狀態條：HP 酒紅、MP 灰靛藍、EXP 暗琥珀。inline 樣式也由此統一覆寫。 */
         .bar-fill.bg-red-600, .bar-bg[title^="HP"] > .bar-fill {
             background:linear-gradient(180deg,#d24b3b 0%,#a42522 38%,#741613 72%,#4c0d0d 100%) !important;
@@ -609,12 +609,12 @@
         /* 緊湊狀態框：玩家、傭兵與寵物共用雙欄 HP/MP 規格。 */
         .status-compact-body { padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
         .status-level-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 0; border-bottom: 0; white-space: nowrap; }
-        .status-exp-bar { width: 94%; height: 9px; min-width: 0; align-self: center; }
-        .status-exp-bar .bar-text { font-size: 8px; line-height: 9px; }
+        .status-exp-bar { width: 94%; height: 11px; min-width: 0; align-self: center; }
+        .status-exp-bar .bar-text { font-size: 10px; line-height: 11px; }
         .status-defense-row { display: flex; flex-direction: column; gap: 8px; color: #94a3b8; }
         .status-stat { display: flex; align-items: center; justify-content: space-between; min-width: 0; gap: 6px; white-space: nowrap; }
         .status-stat strong { color: #fff; }
-        .status-gold-row { display: flex; align-items: center; justify-content: space-between; color: #94a3b8; }
+        .status-gold-row { display: flex; align-items: center; justify-content: space-between; color: #94a3b8; white-space: nowrap; gap: 6px; }
         /* 左上基礎數值：與標籤同級尺寸、中等字重，降低亮度以免搶過 HP／MP。 */
         #status-panel #st-lv, #status-panel #st-ac, #status-panel #st-mr, #status-panel #st-gold {
             font-size: 1rem !important;
@@ -649,8 +649,8 @@
         .status-vitals-row > .compact-vital-bar:nth-child(2) { left: 55.5%; }
         .status-vitals-row > .compact-vital-bar .bar-fill { border-radius: 999px; }
         .status-vitals-row > .compact-vital-bar .bar-text { font-size: 8px; line-height: 1; top: 50%; transform: translateY(-50%); }
-        .compact-vital-bar { height: 17px; min-width: 0; }
-        .compact-vital-bar .bar-text { font-size: 11px; line-height: 17px; }
+        .compact-vital-bar { height: 18px; min-width: 0; }
+        .compact-vital-bar .bar-text { font-size: 12px; line-height: 18px; }
         /* 傭兵卡頭列：經驗條固定 110px（不因名稱長短/職業而變）；名字欄改彈性、過長以省略號截斷（.ally-compact-name 已有 ellipsis）。 */
         .ally-compact-head { display: grid; grid-template-columns: minmax(0, 1fr) auto 110px; align-items: center; gap: 6px; }
         .ally-compact-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -698,7 +698,7 @@
         .attr-glow-ea4 { filter: drop-shadow(0 0 7px rgba(143,99,48,1)) drop-shadow(0 0 14px rgba(143,99,48,0.55)); }
         @keyframes attrGlowEarth { 0%,100% { filter: drop-shadow(0 0 5px rgba(143,99,48,0.8)); } 50% { filter: drop-shadow(0 0 10px rgba(169,123,68,1)) drop-shadow(0 0 20px rgba(143,99,48,0.7)); } }
         .attr-glow-ea5 { animation: attrGlowEarth 2s infinite ease-in-out; }
-        .log-entry { margin-bottom: 6px; line-height: 1.5; font-size: 1.05rem; }
+        .log-entry { margin-bottom: 6px; line-height: 1.55; font-size: 1.12rem; }
         /* 🎯 三大戰鬥訊息分類：左色條＋淡底，一眼分辨「玩家一般攻擊(藍)／玩家技能(紫)／敵人傷害(紅)」；文字色仍保留爆擊/重擊等資訊 */
         .log-cat-attack { border-left: 3px solid #687486; padding-left: 8px; background: rgba(104,116,134,0.07); border-radius: 0 3px 3px 0; }   /* 玩家一般攻擊：灰藍 */
         .log-cat-skill  { border-left: 3px solid #776b80; padding-left: 8px; background: rgba(119,107,128,0.08); border-radius: 0 3px 3px 0; }   /* 玩家技能：灰紫 */
@@ -735,7 +735,7 @@
         @keyframes sysDropPulse { 0%,100% { opacity: 1; } 50% { opacity: .72; } }
         #combat-log-panel .cf-pill { filter:saturate(.58) brightness(.92); }
         /* ⚔️ 戰鬥日誌來源過濾：點亮(顯示)/點暗(隱藏) 敵人/玩家/傭兵/召喚/夥伴 */
-        .cf-pill { font-size: 0.7rem; font-weight: 700; line-height: 1; padding: 3px 6px; border-radius: 9999px; border: 1px solid; cursor: pointer; user-select: none; transition: opacity .15s, filter .15s; white-space: nowrap; }
+        .cf-pill { font-size: 0.8rem; font-weight: 700; line-height: 1; padding: 3px 6px; border-radius: 9999px; border: 1px solid; cursor: pointer; user-select: none; transition: opacity .15s, filter .15s; white-space: nowrap; }
         .cf-pill.cf-off { opacity: 0.4; filter: grayscale(0.85); }
         #combat-log.cf-hide-enemy [data-src="enemy"], #combat-log.cf-hide-player [data-src="player"], #combat-log.cf-hide-mercenary [data-src="mercenary"], #combat-log.cf-hide-summon [data-src="summon"], #combat-log.cf-hide-pet [data-src="pet"] { display: none; }
         @keyframes flash { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
@@ -964,7 +964,7 @@
         #mobile-vitals { display: none !important; }   /* 🖥️ 桌面預設隱藏；手機斷點於檔案後段啟用 */
 
         /* 🖥️ 桌面高解析度清晰度：略增文字與圖示銳利度（1920/2560/3840 通用，效果輕微、不改版面） */
-        html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+        html { font-size: 18px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
         img { image-rendering: -webkit-optimize-contrast; }
         #game-screen img, #creation-screen img, #battle-view img { filter: contrast(1.06) saturate(1.05); }
 
@@ -981,6 +981,8 @@
    VFX/提示/游標光點掛在 body（舞台外）→ getBoundingClientRect 取真實視窗座標，定位天生相容、不需改 VFX。fitStage() 已改為清空殘留 transform 的 no-op。 */
 #app-stage { position: fixed; inset: 0; }
 #game-screen { position: absolute; inset: 0; padding: 16px; }   /* 吃滿整個舞台（取代舊 max-w-[1600px] 置中→改用滿版 1920） */
+#col-center, #col-right { min-width: 0; }
+#col-left { min-width: 165px; }
 /* 中央欄：地圖/戰鬥面板吃滿剩餘高度（最大化戰鬥與村莊畫面）；兩個日誌改「並排一列」(戰鬥日誌左、系統日誌右)、各佔一半寬 */
 #map-view-panel { flex: 1 1 0; min-height: 0; }
 #log-row { flex: 0 0 340px; min-height: 0; }   /* 日誌列固定高度(並排)；其餘高度全給地圖/戰鬥面板 */
@@ -1012,6 +1014,10 @@
 /* 🔧 v2.6.74 自動化設定改「分頁內嵌」#tab-automation（v2.6.73 浮動視窗取消）：flex 直排＋卡片間距；.hidden 顯式覆蓋（ID 特異性高於 Tailwind .hidden） */
 #tab-automation { display: flex; flex-direction: column; gap: 1rem; }
 #tab-automation.hidden { display: none; }
+#tab-content-panel, #tab-automation { min-width: 0; overflow-x: hidden; }
+#tab-automation > div { flex: 0 0 auto; min-width: 0; }
+.offline-preset-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+#tab-automation input[type="range"] { min-width: 0; }
 
 /* ===== 🎨 v3.0.40 1.8 風格物品清單（裝備／武器／防具／道具·移植自參考版 idle-lineage-class-main-test） ===== */
 .classic-inventory-tab { padding:0 !important; overflow:hidden !important; min-height:0; background:#0b0d12; }
@@ -3497,7 +3503,7 @@ button.classic-skill-cell { cursor:pointer; }
 }
 .level-guide-title {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.35rem;
     font-weight: 800;
     color: #fde68a;
     display: flex;
@@ -3507,7 +3513,7 @@ button.classic-skill-cell { cursor:pointer; }
 }
 .level-guide-sub {
     margin-top: 3px;
-    font-size: .85rem;
+    font-size: .95rem;
     color: #94a3b8;
 }
 .level-guide-close {
@@ -3517,7 +3523,7 @@ button.classic-skill-cell { cursor:pointer; }
     background: #334155;
     color: #f1f5f9;
     font-weight: 700;
-    font-size: .85rem;
+    font-size: .92rem;
     cursor: pointer;
     flex-shrink: 0;
 }
@@ -3536,7 +3542,7 @@ button.classic-skill-cell { cursor:pointer; }
     border: 1px solid #475569;
     background: #1e293b;
     color: #cbd5e1;
-    font-size: .88rem;
+    font-size: .95rem;
     font-weight: 700;
     cursor: pointer;
     transition: background .15s, border-color .15s, color .15s;
@@ -3595,7 +3601,7 @@ button.classic-skill-cell { cursor:pointer; }
     padding: 1px 6px;
 }
 .lg-map-name {
-    font-size: 1.02rem;
+    font-size: 1.1rem;
     color: #f8fafc;
 }
 .lg-region {
@@ -3624,19 +3630,19 @@ button.classic-skill-cell { cursor:pointer; }
     display: flex;
     flex-wrap: wrap;
     gap: 6px 14px;
-    font-size: .84rem;
+    font-size: .92rem;
     color: #cbd5e1;
 }
 .lg-val-exp { color: #86efac; }
 .lg-val-gold { color: #fde047; }
 .lg-card-mobs {
     margin-top: 4px;
-    font-size: .8rem;
+    font-size: .88rem;
     color: #94a3b8;
 }
 .lg-measured {
     margin-top: 4px;
-    font-size: .78rem;
+    font-size: .86rem;
     color: #67e8f9;
 }
 .lg-card-act {
@@ -3650,7 +3656,7 @@ button.classic-skill-cell { cursor:pointer; }
     background: #0369a1;
     color: #f0f9ff;
     font-weight: 700;
-    font-size: .88rem;
+    font-size: .95rem;
     cursor: pointer;
 }
 .lg-go-btn:hover:not(:disabled) { background: #0284c7; }
@@ -3661,6 +3667,8 @@ button.classic-skill-cell { cursor:pointer; }
     background: #334155;
     color: #94a3b8;
 }
+#map-view-panel > .panel-header { flex-wrap: wrap; row-gap: 6px; }
+#map-view-panel > .panel-header > div { flex-wrap: wrap; row-gap: 6px; }
 @media (max-width: 600px) {
     .lg-card { flex-direction: column; align-items: stretch; }
     .lg-go-btn { width: 100%; }
